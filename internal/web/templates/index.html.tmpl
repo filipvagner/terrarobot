@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>terrarobot — Robots</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin: 2rem;
+      background: #0b0d10;
+      color: #e6e6e6;
+    }
+    h1 { font-size: 1.4rem; margin-bottom: 1rem; }
+    table { border-collapse: collapse; width: 100%; max-width: 900px; }
+    th, td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid #2a2d31; }
+    th { color: #9aa0a6; font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    tr:hover { background: #14171a; }
+    code { color: #9aa0a6; font-size: 0.85rem; }
+    .empty { color: #9aa0a6; padding: 1.5rem 0; }
+    .count { color: #9aa0a6; font-size: 0.9rem; margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>🤖 terrarobot</h1>
+  <p class="count">{{len .Robots}} robot(s)</p>
+
+  {{if .Robots}}
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>ID</th>
+        <th>Parts</th>
+        <th>Status</th>
+        <th>Created</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Robots}}
+      <tr>
+        <td>{{.Name}}</td>
+        <td><code>{{.ID}}</code></td>
+        <td>{{.PartCount}}</td>
+        <td>{{.Status}}</td>
+        <td>{{.CreatedAt}}</td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{else}}
+  <p class="empty">No robots yet — create one via <code>POST /robots</code>.</p>
+  {{end}}
+</body>
+</html>
