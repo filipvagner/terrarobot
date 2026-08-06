@@ -81,3 +81,8 @@ curl -s -X DELETE localhost:8080/robots/$ROBOT_ID/parts/$PART_ID
 # 10. Delete the robot entirely
 # ---------------------------------------------------------------------------
 curl -s -X DELETE localhost:8080/robots/$ROBOT_ID
+
+# ---------------------------------------------------------------------------
+# 11. Kill the server process
+# ---------------------------------------------------------------------------
+lsof -ti :8080 | xargs kill -9
