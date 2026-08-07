@@ -21,6 +21,8 @@ func main() {
 
 	mux := handlers.Routes()
 	mux.HandleFunc("GET /", webHandlers.Index)
+	mux.HandleFunc("POST /ui/robots", webHandlers.CreateRobot)
+	mux.HandleFunc("GET /ui/robots/{id}", webHandlers.Show)
 
 	log.Printf("terrarobot API + status website listening on %s", addr)
 	if err := http.ListenAndServe(addr, mux); err != nil {

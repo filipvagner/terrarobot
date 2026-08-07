@@ -1,11 +1,15 @@
-// Package web renders the human-facing status website. It reads from the
-// same Store the API uses but never mutates it — this is a read-only view.
+// Package web renders the human-facing status website. It shares the same
+// Store the JSON API uses. Most of it is read-only display, plus one plain
+// HTML form for creating a robot — kept on its own route (POST /ui/robots)
+// so it never collides with the JSON API's POST /robots.
 package web
 
 import (
 	"embed"
+	"errors"
 	"html/template"
 	"net/http"
+	"strings"
 
 	"terrarobot/internal/robot"
 )
@@ -14,6 +18,7 @@ import (
 var templateFS embed.FS
 
 var indexTmpl = template.Must(template.ParseFS(templateFS, "templates/index.html.tmpl"))
+var showTmpl = template.Must(template.ParseFS(templateFS, "templates/show.html.tmpl"))
 
 // Handlers holds the dependencies the website needs — just read access
 // to the robot store.
@@ -54,6 +59,72 @@ func (h *Handlers) Index(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := indexTmpl.Execute(w, indexPageData{Robots: rows}); err != nil {
+		http.Error(w, "template error: "+err.Error(), http.StatusInternalServerError)
+	}
+}
+
+// CreateRobot handles the plain HTML form submission from the index page.
+// It writes straight to the store (no round-trip through the JSON API) and
+// redirects back to "/" so the new robot shows up in the list immediately.
+func (h *Handlers) CreateRobot(w http.ResponseWriter, r *http.Request) {
+	name := strings.TrimSpace(r.FormValue("name"))
+	if name == "" {
+		http.Error(w, "name is required", http.StatusBadRequest)
+		return
+	}
+
+	h.store.CreateRobot(name)
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+type showPageData struct {
+	ID        string
+	Name      string
+	CreatedAt string
+	Status    string
+	Parts     []partRow
+}
+
+type partRow struct {
+	ID     string
+	Type   string
+	Name   string
+	Status string
+}
+
+// Show renders the detail page for a single robot: its info plus every
+// part currently attached to it.
+func (h *Handlers) Show(w http.ResponseWriter, r *http.Request) {
+	robo, err := h.store.GetRobot(r.PathValue("id"))
+	if err != nil {
+		if errors.Is(err, robot.ErrNotFound) {
+			http.Error(w, "robot not found", http.StatusNotFound)
+			return
+		}
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	parts := make([]partRow, 0, len(robo.Parts))
+	for _, p := range robo.Parts {
+		parts = append(parts, partRow{
+			ID:     p.ID,
+			Type:   string(p.Type),
+			Name:   p.Name,
+			Status: string(p.Status),
+		})
+	}
+
+	data := showPageData{
+		ID:        robo.ID,
+		Name:      robo.Name,
+		CreatedAt: robo.CreatedAt.Format("2006-01-02 15:04:05"),
+		Status:    robo.StatusSummary(),
+		Parts:     parts,
+	}
+
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	if err := showTmpl.Execute(w, data); err != nil {
 		http.Error(w, "template error: "+err.Error(), http.StatusInternalServerError)
 	}
 }

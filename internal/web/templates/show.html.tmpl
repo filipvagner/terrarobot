@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>{{.Name}} — terrarobot</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      margin: 2rem;
+      background: #0b0d10;
+      color: #e6e6e6;
+    }
+    a { color: #6ea8ff; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .back { display: inline-block; margin-bottom: 1rem; font-size: 0.9rem; }
+    h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+    .id { color: #9aa0a6; font-size: 0.85rem; margin-bottom: 1rem; }
+    .status { padding: 0.6rem 0.9rem; background: #14171a; border: 1px solid #2a2d31;
+               border-radius: 6px; margin-bottom: 1.5rem; }
+    table { border-collapse: collapse; width: 100%; max-width: 700px; }
+    th, td { text-align: left; padding: 0.5rem 0.75rem; border-bottom: 1px solid #2a2d31; }
+    th { color: #9aa0a6; font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
+    tr:hover { background: #14171a; }
+    code { color: #9aa0a6; font-size: 0.85rem; }
+    .empty { color: #9aa0a6; padding: 1.5rem 0; }
+    .meta { color: #9aa0a6; font-size: 0.9rem; margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+  <a class="back" href="/">&larr; All robots</a>
+
+  <h1>{{.Name}}</h1>
+  <div class="id"><code>{{.ID}}</code></div>
+  <div class="meta">Created {{.CreatedAt}}</div>
+
+  <div class="status">{{.Status}}</div>
+
+  <h2 style="font-size:1.1rem;">Parts</h2>
+  {{if .Parts}}
+  <table>
+    <thead>
+      <tr>
+        <th>Type</th>
+        <th>Name</th>
+        <th>Status</th>
+        <th>ID</th>
+      </tr>
+    </thead>
+    <tbody>
+      {{range .Parts}}
+      <tr>
+        <td>{{.Type}}</td>
+        <td>{{.Name}}</td>
+        <td>{{.Status}}</td>
+        <td><code>{{.ID}}</code></td>
+      </tr>
+      {{end}}
+    </tbody>
+  </table>
+  {{else}}
+  <p class="empty">No parts attached yet.</p>
+  {{end}}
+</body>
+</html>
