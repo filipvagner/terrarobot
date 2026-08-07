@@ -23,10 +23,10 @@ var showTmpl = template.Must(template.ParseFS(templateFS, "templates/show.html.t
 // Handlers holds the dependencies the website needs — just read access
 // to the robot store.
 type Handlers struct {
-	store *robot.Store
+	store robot.Repository
 }
 
-func NewHandlers(store *robot.Store) *Handlers {
+func NewHandlers(store robot.Repository) *Handlers {
 	return &Handlers{store: store}
 }
 
@@ -44,7 +44,11 @@ type robotRow struct {
 
 // Index renders the main page: a table of every robot currently in the store.
 func (h *Handlers) Index(w http.ResponseWriter, r *http.Request) {
-	robots := h.store.ListRobots()
+	robots, err := h.store.ListRobots(r.Context())
+	if err != nil {
+		http.Error(w, "internal error: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
 
 	rows := make([]robotRow, 0, len(robots))
 	for _, robo := range robots {
@@ -73,7 +77,10 @@ func (h *Handlers) CreateRobot(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	h.store.CreateRobot(name)
+	if _, err := h.store.CreateRobot(r.Context(), name); err != nil {
+		http.Error(w, "internal error: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
@@ -95,7 +102,7 @@ type partRow struct {
 // Show renders the detail page for a single robot: its info plus every
 // part currently attached to it.
 func (h *Handlers) Show(w http.ResponseWriter, r *http.Request) {
-	robo, err := h.store.GetRobot(r.PathValue("id"))
+	robo, err := h.store.GetRobot(r.Context(), r.PathValue("id"))
 	if err != nil {
 		if errors.Is(err, robot.ErrNotFound) {
 			http.Error(w, "robot not found", http.StatusNotFound)
