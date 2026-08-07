@@ -9,10 +9,10 @@ import (
 
 // Handlers holds the dependencies HTTP handlers need — just the store, for now.
 type Handlers struct {
-	store *Store
+	store Repository
 }
 
-func NewHandlers(store *Store) *Handlers {
+func NewHandlers(store Repository) *Handlers {
 	return &Handlers{store: store}
 }
 
@@ -81,16 +81,25 @@ func (h *Handlers) createRobot(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	robo := h.store.CreateRobot(req.Name)
+	robo, err := h.store.CreateRobot(r.Context(), req.Name)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
 	writeJSON(w, http.StatusCreated, robo)
 }
 
 func (h *Handlers) listRobots(w http.ResponseWriter, r *http.Request) {
-	writeJSON(w, http.StatusOK, h.store.ListRobots())
+	robots, err := h.store.ListRobots(r.Context())
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "internal error")
+		return
+	}
+	writeJSON(w, http.StatusOK, robots)
 }
 
 func (h *Handlers) getRobot(w http.ResponseWriter, r *http.Request) {
-	robo, err := h.store.GetRobot(r.PathValue("id"))
+	robo, err := h.store.GetRobot(r.Context(), r.PathValue("id"))
 	if err != nil {
 		writeNotFoundOr500(w, err, "robot")
 		return
@@ -99,7 +108,7 @@ func (h *Handlers) getRobot(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handlers) deleteRobot(w http.ResponseWriter, r *http.Request) {
-	if err := h.store.DeleteRobot(r.PathValue("id")); err != nil {
+	if err := h.store.DeleteRobot(r.Context(), r.PathValue("id")); err != nil {
 		writeNotFoundOr500(w, err, "robot")
 		return
 	}
@@ -107,7 +116,7 @@ func (h *Handlers) deleteRobot(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handlers) getRobotStatus(w http.ResponseWriter, r *http.Request) {
-	robo, err := h.store.GetRobot(r.PathValue("id"))
+	robo, err := h.store.GetRobot(r.Context(), r.PathValue("id"))
 	if err != nil {
 		writeNotFoundOr500(w, err, "robot")
 		return
@@ -133,7 +142,7 @@ func (h *Handlers) addPart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	part, err := h.store.AddPart(r.PathValue("id"), req.Type, req.Name)
+	part, err := h.store.AddPart(r.Context(), r.PathValue("id"), req.Type, req.Name)
 	if err != nil {
 		writeNotFoundOr500(w, err, "robot")
 		return
@@ -142,7 +151,7 @@ func (h *Handlers) addPart(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handlers) listParts(w http.ResponseWriter, r *http.Request) {
-	robo, err := h.store.GetRobot(r.PathValue("id"))
+	robo, err := h.store.GetRobot(r.Context(), r.PathValue("id"))
 	if err != nil {
 		writeNotFoundOr500(w, err, "robot")
 		return
@@ -161,7 +170,7 @@ func (h *Handlers) updatePart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	part, err := h.store.UpdatePartStatus(r.PathValue("id"), r.PathValue("partID"), req.Status)
+	part, err := h.store.UpdatePartStatus(r.Context(), r.PathValue("id"), r.PathValue("partID"), req.Status)
 	if err != nil {
 		writeNotFoundOr500(w, err, "part")
 		return
@@ -170,7 +179,7 @@ func (h *Handlers) updatePart(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handlers) deletePart(w http.ResponseWriter, r *http.Request) {
-	if err := h.store.DeletePart(r.PathValue("id"), r.PathValue("partID")); err != nil {
+	if err := h.store.DeletePart(r.Context(), r.PathValue("id"), r.PathValue("partID")); err != nil {
 		writeNotFoundOr500(w, err, "part")
 		return
 	}

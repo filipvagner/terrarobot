@@ -1,13 +1,22 @@
 #!/usr/bin/env bash
 # Manual smoke-test commands for the terrarobot API.
-# Not meant to be run top-to-bottom as a script (step 1 starts a server
-# and blocks the terminal) — copy/paste one command at a time instead.
+# Not meant to be run top-to-bottom as a script (steps 1/2 start long-running
+# processes and block the terminal) — copy/paste one command at a time instead.
 #
-# Run step 1 in its own terminal window/tab and leave it running.
+# Run steps 1-2 in their own terminal window/tab and leave them running.
 # Run everything else in a second terminal.
 
 # ---------------------------------------------------------------------------
-# 1. Start the server (run this in its own terminal, leave it running)
+# 0. Start local Postgres (optional — skip this and step 1's DATABASE_URL
+#    export if you just want the in-memory store; data resets on restart).
+# ---------------------------------------------------------------------------
+docker compose up -d
+export DATABASE_URL="postgres://terrarobot:terrarobot@localhost:5432/terrarobot?sslmode=disable"
+
+
+# ---------------------------------------------------------------------------
+# 1. Start the server (run this in its own terminal, leave it running).
+#    Picks up $DATABASE_URL from step 0 if it's set in this terminal too.
 # ---------------------------------------------------------------------------
 go run ./cmd/server
 
@@ -86,3 +95,9 @@ curl -s -X DELETE localhost:8080/robots/$ROBOT_ID
 # 11. Kill the server process
 # ---------------------------------------------------------------------------
 lsof -ti :8080 | xargs kill -9
+
+# ---------------------------------------------------------------------------
+# 12. Stop local Postgres (only if you started it in step 0).
+#     Add -v to also wipe the data volume for a clean slate next time.
+# ---------------------------------------------------------------------------
+docker compose down

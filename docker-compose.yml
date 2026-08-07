@@ -1,0 +1,28 @@
+# Local Postgres for terrarobot development. Credentials here are dev-only
+# defaults, fine to commit — this never runs anywhere but your machine.
+#
+# Usage:
+#   docker compose up -d
+#   export DATABASE_URL="postgres://terrarobot:terrarobot@localhost:5432/terrarobot?sslmode=disable"
+#   go run ./cmd/server
+
+services:
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: terrarobot
+      POSTGRES_PASSWORD: terrarobot
+      POSTGRES_DB: terrarobot
+    ports:
+      - "5432:5432"
+    volumes:
+      - terrarobot_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U terrarobot -d terrarobot"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  terrarobot_pgdata:

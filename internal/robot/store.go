@@ -1,6 +1,7 @@
 package robot
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
@@ -23,8 +24,11 @@ func newID(prefix string) string {
 
 // Store is an in-memory, thread-safe collection of robots and their parts.
 // It's intentionally the only place that knows the data is in-memory —
-// handlers talk to this interface-shaped struct, so swapping in Postgres
-// or Azure Table Storage later doesn't touch the HTTP layer.
+// handlers talk to it through the Repository interface, so swapping in
+// PostgresStore later doesn't touch the HTTP layer.
+//
+// Its methods accept a context (to satisfy Repository) but ignore it —
+// there's no I/O here to cancel or time out.
 type Store struct {
 	mu     sync.RWMutex
 	robots map[string]*Robot
@@ -34,7 +38,7 @@ func NewStore() *Store {
 	return &Store{robots: make(map[string]*Robot)}
 }
 
-func (s *Store) CreateRobot(name string) *Robot {
+func (s *Store) CreateRobot(ctx context.Context, name string) (*Robot, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -45,10 +49,10 @@ func (s *Store) CreateRobot(name string) *Robot {
 		Parts:     []*Part{},
 	}
 	s.robots[r.ID] = r
-	return r
+	return r, nil
 }
 
-func (s *Store) ListRobots() []*Robot {
+func (s *Store) ListRobots(ctx context.Context) ([]*Robot, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
@@ -61,10 +65,10 @@ func (s *Store) ListRobots() []*Robot {
 	sort.Slice(out, func(i, j int) bool {
 		return out[i].CreatedAt.Before(out[j].CreatedAt)
 	})
-	return out
+	return out, nil
 }
 
-func (s *Store) GetRobot(id string) (*Robot, error) {
+func (s *Store) GetRobot(ctx context.Context, id string) (*Robot, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
@@ -75,7 +79,7 @@ func (s *Store) GetRobot(id string) (*Robot, error) {
 	return r, nil
 }
 
-func (s *Store) DeleteRobot(id string) error {
+func (s *Store) DeleteRobot(ctx context.Context, id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -86,7 +90,7 @@ func (s *Store) DeleteRobot(id string) error {
 	return nil
 }
 
-func (s *Store) AddPart(robotID string, partType PartType, name string) (*Part, error) {
+func (s *Store) AddPart(ctx context.Context, robotID string, partType PartType, name string) (*Part, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -106,7 +110,7 @@ func (s *Store) AddPart(robotID string, partType PartType, name string) (*Part, 
 	return p, nil
 }
 
-func (s *Store) GetPart(robotID, partID string) (*Part, error) {
+func (s *Store) GetPart(ctx context.Context, robotID, partID string) (*Part, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
@@ -123,7 +127,7 @@ func (s *Store) GetPart(robotID, partID string) (*Part, error) {
 }
 
 // UpdatePartStatus updates a part's status in place and returns the updated part.
-func (s *Store) UpdatePartStatus(robotID, partID string, status PartStatus) (*Part, error) {
+func (s *Store) UpdatePartStatus(ctx context.Context, robotID, partID string, status PartStatus) (*Part, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -140,7 +144,7 @@ func (s *Store) UpdatePartStatus(robotID, partID string, status PartStatus) (*Pa
 	return nil, ErrNotFound
 }
 
-func (s *Store) DeletePart(robotID, partID string) error {
+func (s *Store) DeletePart(ctx context.Context, robotID, partID string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
