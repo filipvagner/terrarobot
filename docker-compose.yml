@@ -1,8 +1,13 @@
-# Local Postgres for terrarobot development. Credentials here are dev-only
-# defaults, fine to commit — this never runs anywhere but your machine.
+# Local dev stack for terrarobot. Credentials here are dev-only defaults,
+# fine to commit — this never runs anywhere but your machine.
 #
-# Usage:
-#   docker compose up -d
+# Usage — everything in Docker (app + Postgres):
+#   docker compose up -d --build
+#   curl localhost:8080/
+#
+# Usage — Postgres in Docker, app run locally with `go run` (faster
+# iteration, no rebuild-on-every-change):
+#   docker compose up -d postgres
 #   export DATABASE_URL="postgres://terrarobot:terrarobot@localhost:5432/terrarobot?sslmode=disable"
 #   go run ./cmd/server
 
@@ -23,6 +28,21 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      # Note: host is "postgres" (the service name), not "localhost" —
+      # containers reach each other over the compose network by service name.
+      DATABASE_URL: postgres://terrarobot:terrarobot@postgres:5432/terrarobot?sslmode=disable
+    ports:
+      - "8080:8080"
 
 volumes:
   terrarobot_pgdata:

@@ -5,12 +5,28 @@
 #
 # Run steps 1-2 in their own terminal window/tab and leave them running.
 # Run everything else in a second terminal.
+#
+# ---------------------------------------------------------------------------
+# Option A: run EVERYTHING in Docker (app + Postgres, no local Go needed).
+# Rebuilds the app image on every code change, so it's slower to iterate
+# with than Option B below, but closest to how this will run in Azure.
+# ---------------------------------------------------------------------------
+#   docker compose up -d --build
+#   curl localhost:8080/
+#   docker compose down          # stop both containers when done
+#
+# ---------------------------------------------------------------------------
+# Option B (steps 0-1 below): Postgres in Docker, app via `go run` locally.
+# Faster iteration — no image rebuild per change. This is what the rest of
+# this file assumes.
+# ---------------------------------------------------------------------------
 
 # ---------------------------------------------------------------------------
-# 0. Start local Postgres (optional — skip this and step 1's DATABASE_URL
-#    export if you just want the in-memory store; data resets on restart).
+# 0. Start local Postgres only (optional — skip this and step 1's
+#    DATABASE_URL export if you just want the in-memory store; data resets
+#    on restart).
 # ---------------------------------------------------------------------------
-docker compose up -d
+docker compose up -d postgres
 export DATABASE_URL="postgres://terrarobot:terrarobot@localhost:5432/terrarobot?sslmode=disable"
 
 
