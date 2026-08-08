@@ -84,6 +84,26 @@ func (h *Handlers) CreateRobot(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/", http.StatusSeeOther)
 }
 
+// Seed handles the "Seed Database" button on the index page: populates the
+// store with 10 sample robots (see robot.Seed) and redirects back to "/".
+func (h *Handlers) Seed(w http.ResponseWriter, r *http.Request) {
+	if err := robot.Seed(r.Context(), h.store); err != nil {
+		http.Error(w, "internal error: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
+// Clear handles the "Clear Database" button on the index page: deletes
+// every robot (see robot.Clear) and redirects back to "/".
+func (h *Handlers) Clear(w http.ResponseWriter, r *http.Request) {
+	if err := robot.Clear(r.Context(), h.store); err != nil {
+		http.Error(w, "internal error: "+err.Error(), http.StatusInternalServerError)
+		return
+	}
+	http.Redirect(w, r, "/", http.StatusSeeOther)
+}
+
 type showPageData struct {
 	ID        string
 	Name      string
