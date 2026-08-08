@@ -15,6 +15,17 @@
 #   curl localhost:8080/
 #   docker compose down          # stop both containers when done
 #
+# If the container is still serving an old version after --build, BuildKit
+# reused a stale cached layer instead of picking up your latest source.
+# Fix (cheaper option first):
+#   docker compose up -d --force-recreate --build app
+#   docker compose build --no-cache app && docker compose up -d app
+# Sanity check what's actually running/served:
+#   docker images terrarobot-app --format '{{.ID}}  {{.CreatedSince}}'
+#   curl -s localhost:8080/ | grep 'Seed Database'
+# If a rebuild doesn't fix it, hard-refresh the browser tab (Cmd+Shift+R) —
+# it might just be a cached page, not a stale container.
+#
 # ---------------------------------------------------------------------------
 # Option B (steps 0-1 below): Postgres in Docker, app via `go run` locally.
 # Faster iteration — no image rebuild per change. This is what the rest of
@@ -108,12 +119,18 @@ curl -s -X DELETE localhost:8080/robots/$ROBOT_ID/parts/$PART_ID
 curl -s -X DELETE localhost:8080/robots/$ROBOT_ID
 
 # ---------------------------------------------------------------------------
-# 11. Kill the server process
+# 11. Check what's listening on 8080 (useful before killing it, or to
+#     confirm it's actually down after step 12).
+# ---------------------------------------------------------------------------
+lsof -i :8080
+
+# ---------------------------------------------------------------------------
+# 12. Kill the server process
 # ---------------------------------------------------------------------------
 lsof -ti :8080 | xargs kill -9
 
 # ---------------------------------------------------------------------------
-# 12. Stop local Postgres (only if you started it in step 0).
+# 13. Stop local Postgres (only if you started it in step 0).
 #     Add -v to also wipe the data volume for a clean slate next time.
 # ---------------------------------------------------------------------------
 docker compose down
