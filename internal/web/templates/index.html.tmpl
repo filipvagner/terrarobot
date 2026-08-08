@@ -43,15 +43,60 @@
       cursor: pointer;
     }
     form.create button:hover { background: #1f57c9; }
+    .actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+    form.create { margin-bottom: 0; }
+    form.seed button {
+      padding: 0.45rem 1rem;
+      background: transparent;
+      color: #9aa0a6;
+      border: 1px solid #2a2d31;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    form.seed button:hover { border-color: #6ea8ff; color: #6ea8ff; }
+    .secondary-actions {
+      display: flex;
+      gap: 0.5rem;
+    }
+    form.clear button {
+      padding: 0.45rem 1rem;
+      background: transparent;
+      color: #e0777a;
+      border: 1px solid #4a2a2b;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    form.clear button:hover { border-color: #e0777a; background: #2a1414; }
   </style>
 </head>
 <body>
   <h1>🤖 terrarobot</h1>
 
-  <form class="create" method="POST" action="/ui/robots">
-    <input type="text" name="name" placeholder="Robot name" required>
-    <button type="submit">Create Robot</button>
-  </form>
+  <div class="actions">
+    <form class="create" method="POST" action="/ui/robots">
+      <input type="text" name="name" placeholder="Robot name" required>
+      <button type="submit">Create Robot</button>
+    </form>
+
+    <div class="secondary-actions">
+      <form class="seed" method="POST" action="/ui/seed">
+        <button type="submit">Seed Database (10 robots)</button>
+      </form>
+
+      <form class="clear" method="POST" action="/ui/clear"
+            onsubmit="return confirm('Delete all {{len .Robots}} robot(s)? This cannot be undone.');">
+        <button type="submit">Clear Database</button>
+      </form>
+    </div>
+  </div>
 
   <p class="count">{{len .Robots}} robot(s)</p>
 
