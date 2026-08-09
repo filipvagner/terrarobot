@@ -50,6 +50,11 @@ type updatePartRequest struct {
 	Status PartStatus `json:"status"`
 }
 
+// ErrorResponse is the JSON body returned for every non-2xx response.
+type ErrorResponse struct {
+	Error string `json:"error"`
+}
+
 // ---- JSON helpers ----
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -59,7 +64,7 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 }
 
 func writeError(w http.ResponseWriter, status int, msg string) {
-	writeJSON(w, status, map[string]string{"error": msg})
+	writeJSON(w, status, ErrorResponse{Error: msg})
 }
 
 func decodeJSON(r *http.Request, v any) error {
@@ -70,6 +75,17 @@ func decodeJSON(r *http.Request, v any) error {
 
 // ---- robot handlers ----
 
+// createRobot godoc
+// @Summary Create a robot
+// @Description Create a new robot with just a name. Parts (head, body, hands, legs) are attached separately via the parts endpoints.
+// @Tags robots
+// @Accept json
+// @Produce json
+// @Param request body createRobotRequest true "Robot name"
+// @Success 201 {object} Robot
+// @Failure 400 {object} ErrorResponse
+// @Failure 500 {object} ErrorResponse
+// @Router /robots [post]
 func (h *Handlers) createRobot(w http.ResponseWriter, r *http.Request) {
 	var req createRobotRequest
 	if err := decodeJSON(r, &req); err != nil {
@@ -89,6 +105,14 @@ func (h *Handlers) createRobot(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, robo)
 }
 
+// listRobots godoc
+// @Summary List all robots
+// @Description Returns every robot currently in the store, ordered by creation time.
+// @Tags robots
+// @Produce json
+// @Success 200 {array} Robot
+// @Failure 500 {object} ErrorResponse
+// @Router /robots [get]
 func (h *Handlers) listRobots(w http.ResponseWriter, r *http.Request) {
 	robots, err := h.store.ListRobots(r.Context())
 	if err != nil {
@@ -98,6 +122,15 @@ func (h *Handlers) listRobots(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, robots)
 }
 
+// getRobot godoc
+// @Summary Get a robot
+// @Description Get one robot by ID, including all of its attached parts.
+// @Tags robots
+// @Produce json
+// @Param id path string true "Robot ID"
+// @Success 200 {object} Robot
+// @Failure 404 {object} ErrorResponse
+// @Router /robots/{id} [get]
 func (h *Handlers) getRobot(w http.ResponseWriter, r *http.Request) {
 	robo, err := h.store.GetRobot(r.Context(), r.PathValue("id"))
 	if err != nil {
@@ -107,6 +140,14 @@ func (h *Handlers) getRobot(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, robo)
 }
 
+// deleteRobot godoc
+// @Summary Delete a robot
+// @Description Delete a robot and all of its attached parts.
+// @Tags robots
+// @Param id path string true "Robot ID"
+// @Success 204 "no body"
+// @Failure 404 {object} ErrorResponse
+// @Router /robots/{id} [delete]
 func (h *Handlers) deleteRobot(w http.ResponseWriter, r *http.Request) {
 	if err := h.store.DeleteRobot(r.Context(), r.PathValue("id")); err != nil {
 		writeNotFoundOr500(w, err, "robot")
@@ -115,6 +156,15 @@ func (h *Handlers) deleteRobot(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// getRobotStatus godoc
+// @Summary Get a robot's text status
+// @Description Human-readable one-line status summary (also what the status website displays).
+// @Tags robots
+// @Produce plain
+// @Param id path string true "Robot ID"
+// @Success 200 {string} string "status line"
+// @Failure 404 {object} ErrorResponse
+// @Router /robots/{id}/status [get]
 func (h *Handlers) getRobotStatus(w http.ResponseWriter, r *http.Request) {
 	robo, err := h.store.GetRobot(r.Context(), r.PathValue("id"))
 	if err != nil {
@@ -127,6 +177,18 @@ func (h *Handlers) getRobotStatus(w http.ResponseWriter, r *http.Request) {
 
 // ---- part handlers ----
 
+// addPart godoc
+// @Summary Attach a part to a robot
+// @Description Attach a hardware part. Valid types: head, body, left_hand, right_hand, left_leg, right_leg.
+// @Tags parts
+// @Accept json
+// @Produce json
+// @Param id path string true "Robot ID"
+// @Param request body addPartRequest true "Part type and name"
+// @Success 201 {object} Part
+// @Failure 400 {object} ErrorResponse
+// @Failure 404 {object} ErrorResponse
+// @Router /robots/{id}/parts [post]
 func (h *Handlers) addPart(w http.ResponseWriter, r *http.Request) {
 	var req addPartRequest
 	if err := decodeJSON(r, &req); err != nil {
@@ -150,6 +212,15 @@ func (h *Handlers) addPart(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusCreated, part)
 }
 
+// listParts godoc
+// @Summary List a robot's parts
+// @Description Returns every part currently attached to the given robot.
+// @Tags parts
+// @Produce json
+// @Param id path string true "Robot ID"
+// @Success 200 {array} Part
+// @Failure 404 {object} ErrorResponse
+// @Router /robots/{id}/parts [get]
 func (h *Handlers) listParts(w http.ResponseWriter, r *http.Request) {
 	robo, err := h.store.GetRobot(r.Context(), r.PathValue("id"))
 	if err != nil {
@@ -159,6 +230,19 @@ func (h *Handlers) listParts(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, robo.Parts)
 }
 
+// updatePart godoc
+// @Summary Update a part's status
+// @Description Mark a part as "ok" or "damaged".
+// @Tags parts
+// @Accept json
+// @Produce json
+// @Param id path string true "Robot ID"
+// @Param partID path string true "Part ID"
+// @Param request body updatePartRequest true "New status"
+// @Success 200 {object} Part
+// @Failure 400 {object} ErrorResponse
+// @Failure 404 {object} ErrorResponse
+// @Router /robots/{id}/parts/{partID} [patch]
 func (h *Handlers) updatePart(w http.ResponseWriter, r *http.Request) {
 	var req updatePartRequest
 	if err := decodeJSON(r, &req); err != nil {
@@ -178,6 +262,15 @@ func (h *Handlers) updatePart(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, part)
 }
 
+// deletePart godoc
+// @Summary Remove a part
+// @Description Detach and delete a part from a robot.
+// @Tags parts
+// @Param id path string true "Robot ID"
+// @Param partID path string true "Part ID"
+// @Success 204 "no body"
+// @Failure 404 {object} ErrorResponse
+// @Router /robots/{id}/parts/{partID} [delete]
 func (h *Handlers) deletePart(w http.ResponseWriter, r *http.Request) {
 	if err := h.store.DeletePart(r.Context(), r.PathValue("id"), r.PathValue("partID")); err != nil {
 		writeNotFoundOr500(w, err, "part")
