@@ -6,10 +6,17 @@ import (
 	"net/http"
 	"os"
 
+	httpSwagger "github.com/swaggo/http-swagger/v2"
+
+	_ "terrarobot/docs"
 	"terrarobot/internal/robot"
 	"terrarobot/internal/web"
 )
 
+// @title terrarobot API
+// @version 1.0
+// @description Build a robot out of hardware parts (head, body, hands, legs) and query its status. Built as a learning project for working with APIs.
+// @BasePath /
 func main() {
 	addr := os.Getenv("ADDR")
 	if addr == "" {
@@ -28,8 +35,11 @@ func main() {
 	mux.HandleFunc("GET /ui/robots/{id}", webHandlers.Show)
 	mux.HandleFunc("POST /ui/seed", webHandlers.Seed)
 	mux.HandleFunc("POST /ui/clear", webHandlers.Clear)
+	mux.HandleFunc("GET /swagger/", httpSwagger.Handler(
+		httpSwagger.URL("/swagger/doc.json"),
+	))
 
-	log.Printf("terrarobot API + status website listening on %s", addr)
+	log.Printf("terrarobot API + status website listening on %s (docs at /swagger/index.html)", addr)
 	if err := http.ListenAndServe(addr, mux); err != nil {
 		log.Fatal(err)
 	}

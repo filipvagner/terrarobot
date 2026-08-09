@@ -1,0 +1,320 @@
+basePath: /
+definitions:
+  robot.ErrorResponse:
+    properties:
+      error:
+        type: string
+    type: object
+  robot.Part:
+    properties:
+      createdAt:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      status:
+        $ref: '#/definitions/robot.PartStatus'
+      type:
+        $ref: '#/definitions/robot.PartType'
+    type: object
+  robot.PartStatus:
+    enum:
+    - ok
+    - damaged
+    type: string
+    x-enum-varnames:
+    - StatusOK
+    - StatusDamaged
+  robot.PartType:
+    enum:
+    - head
+    - body
+    - left_hand
+    - right_hand
+    - left_leg
+    - right_leg
+    type: string
+    x-enum-varnames:
+    - PartHead
+    - PartBody
+    - PartLeftHand
+    - PartRightHand
+    - PartLeftLeg
+    - PartRightLeg
+  robot.Robot:
+    properties:
+      createdAt:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      parts:
+        items:
+          $ref: '#/definitions/robot.Part'
+        type: array
+    type: object
+  robot.addPartRequest:
+    properties:
+      name:
+        type: string
+      type:
+        $ref: '#/definitions/robot.PartType'
+    type: object
+  robot.createRobotRequest:
+    properties:
+      name:
+        type: string
+    type: object
+  robot.updatePartRequest:
+    properties:
+      status:
+        $ref: '#/definitions/robot.PartStatus'
+    type: object
+info:
+  contact: {}
+  description: Build a robot out of hardware parts (head, body, hands, legs) and query
+    its status. Built as a learning project for working with APIs.
+  title: terrarobot API
+  version: "1.0"
+paths:
+  /robots:
+    get:
+      description: Returns every robot currently in the store, ordered by creation
+        time.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/robot.Robot'
+            type: array
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/robot.ErrorResponse'
+      summary: List all robots
+      tags:
+      - robots
+    post:
+      consumes:
+      - application/json
+      description: Create a new robot with just a name. Parts (head, body, hands,
+        legs) are attached separately via the parts endpoints.
+      parameters:
+      - description: Robot name
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/robot.createRobotRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/robot.Robot'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/robot.ErrorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/robot.ErrorResponse'
+      summary: Create a robot
+      tags:
+      - robots
+  /robots/{id}:
+    delete:
+      description: Delete a robot and all of its attached parts.
+      parameters:
+      - description: Robot ID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: no body
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/robot.ErrorResponse'
+      summary: Delete a robot
+      tags:
+      - robots
+    get:
+      description: Get one robot by ID, including all of its attached parts.
+      parameters:
+      - description: Robot ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/robot.Robot'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/robot.ErrorResponse'
+      summary: Get a robot
+      tags:
+      - robots
+  /robots/{id}/parts:
+    get:
+      description: Returns every part currently attached to the given robot.
+      parameters:
+      - description: Robot ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/robot.Part'
+            type: array
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/robot.ErrorResponse'
+      summary: List a robot's parts
+      tags:
+      - parts
+    post:
+      consumes:
+      - application/json
+      description: 'Attach a hardware part. Valid types: head, body, left_hand, right_hand,
+        left_leg, right_leg.'
+      parameters:
+      - description: Robot ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Part type and name
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/robot.addPartRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/robot.Part'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/robot.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/robot.ErrorResponse'
+      summary: Attach a part to a robot
+      tags:
+      - parts
+  /robots/{id}/parts/{partID}:
+    delete:
+      description: Detach and delete a part from a robot.
+      parameters:
+      - description: Robot ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Part ID
+        in: path
+        name: partID
+        required: true
+        type: string
+      responses:
+        "204":
+          description: no body
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/robot.ErrorResponse'
+      summary: Remove a part
+      tags:
+      - parts
+    patch:
+      consumes:
+      - application/json
+      description: Mark a part as "ok" or "damaged".
+      parameters:
+      - description: Robot ID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Part ID
+        in: path
+        name: partID
+        required: true
+        type: string
+      - description: New status
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/robot.updatePartRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/robot.Part'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/robot.ErrorResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/robot.ErrorResponse'
+      summary: Update a part's status
+      tags:
+      - parts
+  /robots/{id}/status:
+    get:
+      description: Human-readable one-line status summary (also what the status website
+        displays).
+      parameters:
+      - description: Robot ID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - text/plain
+      responses:
+        "200":
+          description: status line
+          schema:
+            type: string
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/robot.ErrorResponse'
+      summary: Get a robot's text status
+      tags:
+      - robots
+swagger: "2.0"
